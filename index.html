@@ -88,8 +88,8 @@ input, select, textarea { width: 100%; padding: 11px 12px; border: 1px solid var
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .go { width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 10px; background: var(--btn); color: var(--btn-t); font-weight: 700; cursor: pointer; }
 
-.auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px; }
-.auth-card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 24px; width: 100%; max-width: 400px; }
+.auth-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 16px; overflow-y: auto; }
+.auth-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 100%; max-width: 420px; box-shadow: 0 8px 30px rgba(0,0,0,0.08); }
 
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
@@ -120,37 +120,67 @@ li .a { font-weight: 700; white-space: nowrap; }
 
   <button id="scrollTopBtn" title="Retour en haut" style="display:none; position:fixed; bottom:75px; right:20px; z-index:9999; background:var(--btn); color:var(--btn-t); border:0; border-radius:50%; width:45px; height:45px; font-size:1.2rem; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.2);">↑</button>
 
+  <!-- ÉCRAN D'ACCUEIL & AUTHENTIFICATION -->
   <div id="authScreen" class="auth-screen">
-    <div class="auth-card" style="max-width: 400px; padding: 24px;">
-      <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 20px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--line);">
-        <button id="tabLoginBtn" type="button" style="padding: 10px; border:0; border-radius: 8px; font-weight: 700; cursor: pointer; background: var(--card); color: var(--ink);">Connexion</button>
-        <button id="tabRegisterBtn" type="button" style="padding: 10px; border:0; border-radius: 8px; font-weight: 700; cursor: pointer; background: transparent; color: var(--mute);">Inscription</button>
+    <div class="auth-card">
+      
+      <!-- 1. PAGE DE PRÉSENTATION DE L'APPLICATION -->
+      <div id="welcomeIntroView" style="display: flex; flex-direction: column; gap: 14px; text-align: center;">
+        <div style="font-size: 3rem; margin-bottom: -4px;">💰</div>
+        <h2 style="margin: 0; font-size: 1.4rem; color: var(--in);">Gestion Financière Pro</h2>
+        <p style="font-size: 0.9rem; color: var(--mute); line-height: 1.5; margin: 0;">
+          Prenez le contrôle total de vos finances. Gérez vos comptes, suivez vos prêts & dettes, fixez vos objectifs et profitez de l'analyse intelligente de l'Agent IA.
+        </p>
+        
+        <div style="background: var(--bg); padding: 12px; border-radius: 12px; border: 1px solid var(--line); text-align: left; font-size: 0.85rem; line-height: 1.6;">
+          ✨ <b>Fonctionnalités clés :</b><br>
+          • Gestion par profils multiples (Personnel, Famille, etc.)<br>
+          • Suivi des échéances et factures<br>
+          • Bilans graphiques et conseils IA personnalisés
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 10px;">
+          <button id="goToLoginFromWelcome" class="go" style="background: var(--bg); color: var(--ink); border: 1px solid var(--line); margin-top: 0;">Se connecter</button>
+          <button id="goToRegisterFromWelcome" class="go" style="background: var(--in); color: #fff; margin-top: 0;">S'inscrire</button>
+        </div>
       </div>
 
-      <h2 id="authCardTitle" style="margin-top:0; font-size: 1.2rem; margin-bottom: 16px; text-align: center;">Gestion Financière Pro</h2>
+      <!-- 2. FORMULAIRE DE CONNEXION / INSCRIPTION -->
+      <div id="authFormsContainer" style="display: none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 16px;">
+          <button id="backToWelcomeBtn" style="background:none; border:0; font-size:0.9rem; font-weight:700; cursor:pointer; color: var(--mute);">← Retour</button>
+          <h2 id="authCardTitle" style="margin:0; font-size: 1.1rem; text-align: center;">Connexion</h2>
+          <div style="width: 40px;"></div>
+        </div>
 
-      <!-- Formulaire de Connexion -->
-      <div id="formLoginView" style="display: flex; flex-direction: column; gap: 12px;">
-        <div><label for="loginNom">Nom</label><input id="loginNom" type="text"></div>
-        <div><label for="loginPrenom">Prénom</label><input id="loginPrenom" type="text"></div>
-        <div><label for="loginPass">Mot de passe</label><input id="loginPass" type="password"></div>
-        <button class="go" id="submitLoginBtn" style="margin-top: 8px; background: var(--in);">Se connecter</button>
-      </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--line);">
+          <button id="tabLoginBtn" type="button" style="padding: 10px; border:0; border-radius: 8px; font-weight: 700; cursor: pointer; background: var(--card); color: var(--ink);">Connexion</button>
+          <button id="tabRegisterBtn" type="button" style="padding: 10px; border:0; border-radius: 8px; font-weight: 700; cursor: pointer; background: transparent; color: var(--mute);">Inscription</button>
+        </div>
 
-      <!-- Formulaire d'Inscription -->
-      <div id="formRegisterView" style="display: none; flex-direction: column; gap: 10px;">
-        <div><label for="regNom">Nom</label><input id="regNom" type="text"></div>
-        <div><label for="regPrenom">Prénom</label><input id="regPrenom" type="text"></div>
-        <div><label for="regWhatsApp">Numéro WhatsApp</label><input id="regWhatsApp" type="tel"></div>
-        <div><label for="regPass">Créer un mot de passe</label><input id="regPass" type="password"></div>
-        <button class="go" id="submitRegisterBtn" style="margin-top: 6px; background: var(--btn);">Envoyer le code sur WhatsApp</button>
-      </div>
+        <!-- Formulaire de Connexion -->
+        <div id="formLoginView" style="display: flex; flex-direction: column; gap: 12px;">
+          <div><label for="loginNom">Nom</label><input id="loginNom" type="text"></div>
+          <div><label for="loginPrenom">Prénom</label><input id="loginPrenom" type="text"></div>
+          <div><label for="loginPass">Mot de passe</label><input id="loginPass" type="password"></div>
+          <button class="go" id="submitLoginBtn" style="margin-top: 8px; background: var(--in);">Se connecter</button>
+        </div>
 
-      <!-- Étape 2 : Saisie du Code -->
-      <div id="formVerificationView" style="display: none; flex-direction: column; gap: 10px; margin-top: 10px;">
-        <p style="font-size: 0.85rem; color: var(--mute); text-align: center; margin: 0;">Entrez le code à 6 chiffres reçu sur votre WhatsApp :</p>
-        <div><label for="regCodeSaisi">Code de vérification</label><input id="regCodeSaisi" type="text" maxlength="6"></div>
-        <button class="go" id="submitVerifyCodeBtn" style="margin-top: 6px; background: var(--in);">Valider le code et créer le compte</button>
+        <!-- Formulaire d'Inscription -->
+        <div id="formRegisterView" style="display: none; flex-direction: column; gap: 10px;">
+          <div><label for="regNom">Nom</label><input id="regNom" type="text"></div>
+          <div><label for="regPrenom">Prénom</label><input id="regPrenom" type="text"></div>
+          <div><label for="regWhatsApp">Numéro WhatsApp</label><input id="regWhatsApp" type="tel"></div>
+          <div><label for="regPass">Créer un mot de passe</label><input id="regPass" type="password"></div>
+          <button class="go" id="submitRegisterBtn" style="margin-top: 6px; background: var(--btn);">Envoyer le code sur WhatsApp</button>
+        </div>
+
+        <!-- Étape 2 : Saisie du Code -->
+        <div id="formVerificationView" style="display: none; flex-direction: column; gap: 10px; margin-top: 10px;">
+          <p style="font-size: 0.85rem; color: var(--mute); text-align: center; margin: 0;">Entrez le code à 6 chiffres reçu sur votre WhatsApp :</p>
+          <div><label for="regCodeSaisi">Code de vérification</label><input id="regCodeSaisi" type="text" maxlength="6"></div>
+          <button class="go" id="submitVerifyCodeBtn" style="margin-top: 6px; background: var(--in);">Valider le code et créer le compte</button>
+        </div>
       </div>
 
       <p id="authMsg" style="text-align:center; font-size:0.85rem; margin-top:14px; color:var(--out);"></p>
@@ -515,7 +545,7 @@ const DEFAULT_PROFILES_CATS = {
 };
 
 let currentUserKey = localStorage.getItem("current_user_key");
-const USERS_KEY = "gestion_financiere_pro_db_v11";
+const USERS_KEY = "gestion_financiere_pro_db_v12";
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
@@ -602,8 +632,32 @@ function checkAuth() {
   } else {
     $("authScreen").style.display = "flex";
     $("appMain").style.display = "none";
+    // Afficher la page d'intro par défaut
+    $("welcomeIntroView").style.display = "flex";
+    $("authFormsContainer").style.display = "none";
   }
 }
+
+// NAVIGATION DE L'ÉCRAN D'ACCUEIL / AUTH
+$("goToLoginFromWelcome").onclick = () => {
+  $("welcomeIntroView").style.display = "none";
+  $("authFormsContainer").style.display = "block";
+  // Activer l'onglet Connexion
+  $("tabLoginBtn").click();
+};
+
+$("goToRegisterFromWelcome").onclick = () => {
+  $("welcomeIntroView").style.display = "none";
+  $("authFormsContainer").style.display = "block";
+  // Activer l'onglet Inscription
+  $("tabRegisterBtn").click();
+};
+
+$("backToWelcomeBtn").onclick = () => {
+  $("authFormsContainer").style.display = "none";
+  $("welcomeIntroView").style.display = "flex";
+  $("authMsg").textContent = "";
+};
 
 function showPage(pageId) {
   document.querySelectorAll(".app-page-content").forEach(p => p.style.display = "none");
@@ -662,7 +716,6 @@ $("saveSettingsBtn").onclick = () => {
   showInfoModal("Paramètres", "Enregistré avec succès !");
 };
 
-// Clic sur le mois en haut pour ouvrir la page dédiée de sélection du mois
 $("monthLabel").onclick = () => {
   $("monthInputPicker").value = month;
   showPage("pageCalendarPickerView");
@@ -792,11 +845,15 @@ $("navLogout").onclick = () => { localStorage.removeItem("current_user_key"); cu
 
 $("tabLoginBtn").onclick = () => {
   $("formLoginView").style.display = "flex"; $("formRegisterView").style.display = "none"; $("formVerificationView").style.display = "none";
-  $("tabLoginBtn").style.background = "var(--card)"; $("tabRegisterBtn").style.background = "transparent";
+  $("authCardTitle").textContent = "Connexion";
+  $("tabLoginBtn").style.background = "var(--card)"; $("tabLoginBtn").style.color = "var(--ink)";
+  $("tabRegisterBtn").style.background = "transparent"; $("tabRegisterBtn").style.color = "var(--mute)";
 };
 $("tabRegisterBtn").onclick = () => {
   $("formRegisterView").style.display = "flex"; $("formLoginView").style.display = "none"; $("formVerificationView").style.display = "none";
-  $("tabRegisterBtn").style.background = "var(--card)"; $("tabLoginBtn").style.background = "transparent";
+  $("authCardTitle").textContent = "Inscription";
+  $("tabRegisterBtn").style.background = "var(--card)"; $("tabRegisterBtn").style.color = "var(--ink)";
+  $("tabLoginBtn").style.background = "transparent"; $("tabLoginBtn").style.color = "var(--mute)";
 };
 
 $("submitLoginBtn").onclick = async () => {
