@@ -1,7 +1,11 @@
-const CACHE_NAME = 'gestion-pro-v18-cache';
+const CACHE_NAME = 'gestion-pro-v20-cache';
 const urlsToCache = [
   './index.html',
   './manifest.json',
+  './style.css',
+  './verification.js',
+  './icon-192.png',
+  './icon-512.png',
   'https://cdn.jsdelivr.net/npm/chart.js'
 ];
 
@@ -33,6 +37,10 @@ self.addEventListener('activate', event => {
 
 // Interception des requêtes réseau pour servir l'application hors-ligne
 self.addEventListener('fetch', event => {
+  if (new URL(event.request.url).pathname.startsWith('/api/')) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then(response => {

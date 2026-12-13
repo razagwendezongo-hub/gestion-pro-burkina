@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#14302b">
 <title>Gestion Financière Pro - Édition Ultime Intégrale</title>
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
 <style>
 :root {
   --bg: #eef3f0;
@@ -170,7 +172,14 @@ li .a { font-weight: 700; white-space: nowrap; }
         <div id="formRegisterView" style="display: none; flex-direction: column; gap: 10px;">
           <div><label for="regNom">Nom</label><input id="regNom" type="text"></div>
           <div><label for="regPrenom">Prénom</label><input id="regPrenom" type="text"></div>
-          <div><label for="regWhatsApp">Numéro WhatsApp</label><input id="regWhatsApp" type="tel"></div>
+          <div>
+            <label for="regWhatsApp">Numéro WhatsApp (avec indicatif, ex. +226...)</label>
+            <input id="regWhatsApp" type="tel" autocomplete="tel" placeholder="+22670123456">
+            <label style="display:flex; align-items:flex-start; gap:8px; color:var(--ink); font-size:0.8rem;">
+              <input id="regWhatsAppConsent" type="checkbox" style="width:auto; margin:3px 0 0;">
+              J'accepte de recevoir mon code de vérification sur WhatsApp.
+            </label>
+          </div>
           <div><label for="regPass">Créer un mot de passe</label><input id="regPass" type="password"></div>
           <button class="go" id="submitRegisterBtn" style="margin-top: 6px; background: var(--btn);">Envoyer le code sur WhatsApp</button>
         </div>
@@ -285,9 +294,9 @@ li .a { font-weight: 700; white-space: nowrap; }
     </div>
     <div class="header-right-controls">
       <div class="header-date-picker">
-        <button id="prevMonth" class="mini-nav-btn">‹</button>
-        <h1 id="monthLabel" class="mini-month-title" title="Changer de mois"></h1>
-        <button id="nextMonth" class="mini-nav-btn">›</button>
+        <button id="prevDay" class="mini-nav-btn" title="Jour précédent">‹</button>
+        <h1 id="monthLabel" class="mini-month-title" title="Choisir la date de l'opération"></h1>
+        <button id="nextDay" class="mini-nav-btn" title="Jour suivant">›</button>
       </div>
       <button id="navSettingsTop" class="settings-top-btn" title="Paramètres">⚙️</button>
     </div>
@@ -406,17 +415,17 @@ li .a { font-weight: 700; white-space: nowrap; }
     </section>
   </div>
 
-  <!-- PAGE DE SÉLECTION DU MOIS (CALENDRIER) -->
+  <!-- PAGE DE SÉLECTION DE LA DATE -->
   <div id="pageCalendarPickerView" class="app-page-content" style="display:none;">
     <section>
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-        <h2 style="margin:0;">📅 Sélection du Mois</h2>
+        <h2 style="margin:0;">📅 Sélection de la date</h2>
         <button class="backToHomeBtn" style="background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:6px 12px; cursor:pointer; font-weight:700;">← Accueil</button>
       </div>
       <div style="background:var(--bg); padding:16px; border-radius:12px; border:1px solid var(--line); text-align:center;">
-        <label for="monthInputPicker" style="font-weight:700; margin-bottom:8px;">Choisissez un mois à consulter :</label>
-        <input id="monthInputPicker" type="month" style="margin-bottom:14px; text-align:center; font-size:1.1rem; font-weight:bold;">
-        <button class="go" id="confirmMonthPickerBtn" style="background:var(--in); margin-top:0;">Afficher ce mois</button>
+        <label for="dateInputPicker" style="font-weight:700; margin-bottom:8px;">Jour / mois / année :</label>
+        <input id="dateInputPicker" type="date" style="margin-bottom:14px; text-align:center; font-size:1.1rem; font-weight:bold;">
+        <button class="go" id="confirmDatePickerBtn" style="background:var(--in); margin-top:0;">Utiliser cette date</button>
       </div>
     </section>
   </div>
@@ -550,6 +559,11 @@ const USERS_KEY = "gestion_financiere_pro_db_v12";
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, "0");
 const today = () => { const d = new Date(); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
+const shiftDate = (date, days) => {
+  const [year, month, day] = date.split("-").map(Number);
+  const shifted = new Date(year, month - 1, day + days);
+  return shifted.getFullYear() + "-" + pad(shifted.getMonth() + 1) + "-" + pad(shifted.getDate());
+};
 
 let S = { 
   tx: [], accounts: [{ id: 'acc_main', name: 'Compte Principal', balance: 0 }],
@@ -559,21 +573,29 @@ let S = {
 let chartInstance = null;
 let profileChartInstance = null;
 let hideBalanceActive = false;
-let month = today().slice(0, 7), type = "out";
+let selectedDate = today(), month = selectedDate.slice(0, 7), type = "out";
 let tempRegData = null;
-let codeVerificationAttendu = null;
+async function envoyerCodeVerificationWhatsApp(numeroDestinataire) {
+  const response = await fetch("/api/verification/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: numeroDestinataire })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Impossible d'envoyer le code sur WhatsApp.");
+  if (typeof result.ticket !== "string") throw new Error("Le serveur n'a pas confirmé l'envoi du code.");
+  return result.ticket;
+}
 
-function envoyerCodeVerificationWhatsApp(numeroDestinataire) {
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    codeVerificationAttendu = code;
-    
-    const numeroPropre = numeroDestinataire.replace(/\D/g, '');
-    const message = `Votre code de vérification pour Gestion Financière Pro est : *${code}*`;
-    const urlWhatsApp = `https://wa.me/${numeroPropre}?text=${encodeURIComponent(message)}`;
-    
-    window.open(urlWhatsApp, '_blank');
-    showInfoModal("WhatsApp", "WhatsApp s'ouvre pour vous envoyer votre code de vérification.", "📱");
-    return true;
+async function verifierCodeVerificationWhatsApp(numeroDestinataire, code, ticket) {
+  const response = await fetch("/api/verification/verify", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone: numeroDestinataire, code, ticket })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.error || "Le code est invalide ou expiré.");
+  return result.verified === true;
 }
 
 async function envoyerCommentaireEmail(nom, message) {
@@ -717,31 +739,30 @@ $("saveSettingsBtn").onclick = () => {
 };
 
 $("monthLabel").onclick = () => {
-  $("monthInputPicker").value = month;
+  $("dateInputPicker").value = selectedDate;
   showPage("pageCalendarPickerView");
 };
 
-$("confirmMonthPickerBtn").onclick = () => {
-  const val = $("monthInputPicker").value;
+$("confirmDatePickerBtn").onclick = () => {
+  const val = $("dateInputPicker").value;
   if (val) {
-    month = val;
+    selectedDate = val;
+    month = selectedDate.slice(0, 7);
     render();
     showPage("pageHome");
   } else {
-    alert("Veuillez sélectionner un mois valide.");
+    alert("Veuillez sélectionner une date valide.");
   }
 };
 
-$("prevMonth").onclick = () => {
-  let [y, m] = month.split("-").map(Number);
-  m--; if (m < 1) { m = 12; y--; }
-  month = `${y}-${pad(m)}`;
+$("prevDay").onclick = () => {
+  selectedDate = shiftDate(selectedDate, -1);
+  month = selectedDate.slice(0, 7);
   render();
 };
-$("nextMonth").onclick = () => {
-  let [y, m] = month.split("-").map(Number);
-  m++; if (m > 12) { m = 1; y++; }
-  month = `${y}-${pad(m)}`;
+$("nextDay").onclick = () => {
+  selectedDate = shiftDate(selectedDate, 1);
+  month = selectedDate.slice(0, 7);
   render();
 };
 
@@ -870,33 +891,54 @@ $("submitLoginBtn").onclick = async () => {
   currentUserKey = foundKey; localStorage.setItem("current_user_key", foundKey); checkAuth();
 };
 
-$("submitRegisterBtn").onclick = () => {
+$("submitRegisterBtn").onclick = async () => {
   const nom = $("regNom").value.trim();
   const prenom = $("regPrenom").value.trim();
   const whatsapp = $("regWhatsApp").value.trim();
   const p = $("regPass").value;
   if (!nom || !prenom || !whatsapp || !p) { $("authMsg").textContent = "Remplissez tous les champs."; return; }
-  
-  tempRegData = { nom, prenom, whatsapp, pass: p };
-  const sent = envoyerCodeVerificationWhatsApp(whatsapp);
+  if (!$("regWhatsAppConsent").checked) { $("authMsg").textContent = "Veuillez accepter de recevoir le code sur WhatsApp."; return; }
 
-  if (sent) {
+  const button = $("submitRegisterBtn");
+  button.disabled = true;
+  $("authMsg").textContent = "";
+  try {
+    const ticket = await envoyerCodeVerificationWhatsApp(whatsapp);
+    tempRegData = { nom, prenom, whatsapp, pass: p, ticket };
     $("formRegisterView").style.display = 'none';
     $("formVerificationView").style.display = 'flex';
+  } catch (error) {
+    console.error("Échec de l'envoi du code WhatsApp :", error);
+    $("authMsg").textContent = error.message || "Impossible d'envoyer le code sur WhatsApp.";
+  } finally {
+    button.disabled = false;
   }
 };
 
 $("submitVerifyCodeBtn").onclick = async () => {
   const code = $("regCodeSaisi").value.trim();
-  if (code === codeVerificationAttendu && tempRegData) {
+  if (!tempRegData) { $("authMsg").textContent = "Recommencez l'inscription pour recevoir un nouveau code."; return; }
+  if (!/^\d{6}$/.test(code)) { $("authMsg").textContent = "Entrez le code à 6 chiffres reçu sur WhatsApp."; return; }
+
+  const button = $("submitVerifyCodeBtn");
+  button.disabled = true;
+  $("authMsg").textContent = "";
+  try {
+    await verifierCodeVerificationWhatsApp(tempRegData.whatsapp, code, tempRegData.ticket);
     const hashed = await hashPassword(tempRegData.pass);
     const key = tempRegData.nom.toLowerCase() + "_" + tempRegData.prenom.toLowerCase();
     const usersDb = JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
     usersDb[key] = { nom: tempRegData.nom, prenom: tempRegData.prenom, passHash: hashed, data: S };
     localStorage.setItem(USERS_KEY, JSON.stringify(usersDb));
     currentUserKey = key; localStorage.setItem("current_user_key", key);
+    tempRegData = null;
     checkAuth();
-  } else { alert("Code de vérification incorrect."); }
+  } catch (error) {
+    console.error("Échec de la vérification du code WhatsApp :", error);
+    $("authMsg").textContent = error.message || "Le code est invalide ou expiré.";
+  } finally {
+    button.disabled = false;
+  }
 };
 
 async function hashPassword(pw) {
@@ -907,7 +949,7 @@ async function hashPassword(pw) {
 $("add").onclick = () => {
   const amt = parseFloat($("amt").value.trim().replace(/\s/g, "").replace(",", "."));
   if (isNaN(amt) || !(amt > 0)) { showInfoModal("Erreur", "Montant invalide.", "❌"); return; }
-  S.tx.push({ id: Date.now(), type, amt, cat: $("cat").value, note: $("note").value.trim() || "Dépense générale", date: today(), profile: S.activeProfile });
+  S.tx.push({ id: Date.now(), type, amt, cat: $("cat").value, note: $("note").value.trim() || "Dépense générale", date: selectedDate, profile: S.activeProfile });
   save(); $("amt").value = ""; $("note").value = ""; render();
   showInfoModal("Succès", "Opération enregistrée !");
 };
@@ -1005,7 +1047,7 @@ function renderGoals() {
 
 function updateTimeframeStats() {
   const box = $("timeframeStatsBox"); if (!box) return;
-  const currDay = today(), currMonth = month, currYear = month.slice(0, 4);
+  const currDay = selectedDate, currMonth = month, currYear = month.slice(0, 4);
 
   const profileTx = S.tx.filter(t => (t.profile || 'Dépenses personnelles') === S.activeProfile);
   const mProf = profileTx.filter(t => t.date.startsWith(currMonth));
@@ -1088,7 +1130,7 @@ function updateProfilesComparisonChart() {
 }
 
 function render() {
-  $("monthLabel").textContent = month;
+  $("monthLabel").textContent = selectedDate.split("-").reverse().join("/");
   const profileTx = S.tx.filter(t => (t.profile || 'Dépenses personnelles') === S.activeProfile);
   const mTx = profileTx.filter(t => t.date.startsWith(month));
   const sum = k => mTx.filter(t => t.type === k).reduce((s, t) => s + t.amt, 0);
@@ -1114,6 +1156,51 @@ function render() {
 }
 
 checkAuth();
+
+let deferredInstallPrompt = null;
+const installPwaBtn = $("installPwaBtn");
+const isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+  window.navigator.standalone === true;
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(error => {
+      console.error("Impossible d'enregistrer le service worker :", error);
+    });
+  });
+}
+
+window.addEventListener("beforeinstallprompt", event => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  if (installPwaBtn && !isStandalone) installPwaBtn.style.display = "block";
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  if (installPwaBtn) installPwaBtn.style.display = "none";
+});
+
+if (installPwaBtn) {
+  installPwaBtn.addEventListener("click", async () => {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installPwaBtn.style.display = "none";
+      return;
+    }
+
+    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIOS) {
+      alert("Pour installer l'application : touchez le bouton Partager, puis « Sur l'écran d'accueil ».");
+    } else {
+      alert("Utilisez le menu du navigateur puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».");
+    }
+  });
+
+  if (isStandalone) installPwaBtn.style.display = "none";
+}
 </script>
 </body>
 </html>
