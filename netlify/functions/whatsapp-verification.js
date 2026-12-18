@@ -22,7 +22,20 @@ exports.handler = async event => {
     };
   }
 
-  const action = event.queryStringParameters?.action;
+  const rawUrl = event.rawUrl || "";
+  let action = event.queryStringParameters?.action;
+  if (!action) {
+    try {
+      action = new URL(rawUrl, "http://localhost").searchParams.get("action");
+    } catch {
+      action = null;
+    }
+  }
+  if (!action) {
+    const route = `${event.path || ""} ${rawUrl}`;
+    if (/(?:\/|[?&])(?:send)(?:[/?&]|$)/i.test(route)) action = "send";
+    if (/(?:\/|[?&])(?:verify)(?:[/?&]|$)/i.test(route)) action = "verify";
+  }
   const ip = event.headers?.["x-nf-client-connection-ip"] || "unknown";
   const result = await verificationApi.handle(action, body, ip);
   return { ...result, body: JSON.stringify(result.body) };
